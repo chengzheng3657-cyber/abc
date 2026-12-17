@@ -1,0 +1,21 @@
+{
+  "scope": "localhost",
+  "at_utc": "2026-12-17T02:15:03.355058+00:00",
+  "requests": 30,
+  "mean_ms": 0.684,
+  "p95_ms": 1.066,
+  "sqlite": "ok",
+  "role_isolation": true,
+  "state": "configure",
+  "stop_command": {
+    "motor": "stop",
+    "volts": 0,
+    "stage": "stopped",
+    "reason": "operator_stop",
+    "lock_cmd": "none",
+    "supply_allowed": false
+  },
+  "event_id": 1,
+  "ack_idempotent": true,
+  "readback_after_restart": true
+}
