@@ -1,0 +1,354 @@
+<!doctype html>
+<!-- 门禁运行监控 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运行监控 · BankGate</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#10243b;--soft:#61748a;--sea:#00766e;--line:#dde6ed;--mono:"DejaVu Sans Mono",monospace}
+body{margin:0;background:#f1f5f8;color:var(--navy);font:18px/1.5 "Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+h1,h2,p,pre{margin:0}
+h1{font-size:33px;letter-spacing:1px}
+h2{font-size:23px}
+button{font:inherit;font-weight:500;cursor:pointer;color:var(--navy);background:white;border:1px solid #ccd8e2;border-radius:9px;padding:10px 21px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background .17s}
+[hidden]{display:none!important}
+button:hover{background:#eff7f7}
+button:disabled{cursor:default;opacity:.56}
+button.primary{background:var(--sea);color:white;border-color:var(--sea)}
+button.primary:hover{background:#00625a}
+button.link{border:none;background:transparent;color:var(--sea);padding:5px}
+button.link:hover{text-decoration:underline}
+button.small{font-size:17px;padding:7px 16px}
+svg{display:block}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.row{display:flex;align-items:center;gap:16px}
+.spread{justify-content:space-between}
+.wrap{width:min(89%,1620px);margin:auto}
+.top{background:white;border-bottom:1px solid var(--line)}
+.top>.wrap{height:86px}
+.brand{font:bold 30px Arial,sans-serif;letter-spacing:-1px;gap:11px}
+.name{border-left:1px solid #cdd8e3;padding-left:25px;margin-left:8px;font-size:21px;font-weight:500}
+.mono,code,time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+time{font-size:18px}
+.muted{color:var(--soft)}
+.badge{display:inline-flex;align-items:center;gap:9px;background:#ddf3ec;color:#08715d;font-size:16px;padding:5px 13px;border-radius:7px;font-weight:500}
+.dot:before{content:"";width:9px;height:9px;background:currentColor;border-radius:50%}
+.heading{margin:35px 0 26px}
+.heading .mono{font-size:17px;padding-left:4px}
+.grid{display:grid;grid-template-columns:minmax(450px,35fr) 65fr;gap:24px}
+.panel{border:1px solid var(--line);border-radius:18px;background:white;box-shadow:0 3px 7px #19374f04;padding:29px 33px}
+.status{position:relative;overflow:hidden;color:white;background:linear-gradient(117deg,#10273e 15%,#123951 73%,#124958);border:0;display:flex;flex-direction:column}
+.status .badge{background:#43debc1c;color:#6aebcd;border:1px solid #61e4c341}
+.status .offline,.status .badge.offline{background:#ffdedc22;color:#ffbbb2;border-color:#ffbbb266}
+.status h2,.status .row,.status .state,.status p{position:relative}
+.state{font-weight:600;font-size:42px;margin:41px 0 8px;letter-spacing:1px}
+.status p{color:#c3d6e2;font-size:18px}
+.status p.alarm{color:#ffd197}
+.diagram{position:absolute;right:-1%;top:55px;width:55%;height:64%;pointer-events:none}
+.stats{margin-top:auto;border-top:1px solid #ffffff26;padding-top:22px;display:grid;grid-template-columns:1fr 1fr 1fr}
+.stats div+div{border-left:1px solid #ffffff26;padding-left:23px}
+.stats span,.metrics span{font-size:17px}
+.stats span{color:#bdd1df}
+.stats b{display:block;font-size:23px;font-weight:500;margin-top:6px}
+.chart{min-height:421px}
+code{background:#eff4f8;color:#425972;padding:5px 10px;border-radius:5px;font-size:16px}
+.metrics{display:flex;justify-content:space-between;max-width:850px;color:var(--soft);margin:21px 0 4px}
+.metrics div{min-width:20%}
+.metrics b{color:var(--navy);font:600 31px/1.5 Arial,sans-serif;display:inline-block;margin:0 6px 0 0;font-variant-numeric:tabular-nums}
+.metrics #count{color:var(--sea)}
+.metrics small{font-size:17px}
+#graph{width:100%;height:209px;overflow:visible}
+.gridline{stroke:#e0e8f0;stroke-dasharray:5 5}
+.plot{fill:none;stroke:#099a8c;stroke-linejoin:round;stroke-width:3.5}
+text{font:16px Arial,sans-serif;fill:var(--soft)}
+.log{padding:0 0 10px;margin-top:25px;overflow:hidden}
+.loghead{padding:22px 32px}
+.loghead .badge{background:#eff3f8;color:#506680}
+.loghead .pending{background:#fff0db;color:#aa5808}
+table{width:100%;font-size:18px;text-align:left;border-collapse:collapse;white-space:nowrap}
+th{background:#f6f9fb;color:#5d7086;font-size:16px;font-weight:500}
+td,th{padding:15px 32px;border-top:1px solid #e6edf3}
+td{height:80px}
+td:last-child,th:last-child{text-align:right}
+td .link{margin-left:20px}
+td.empty{text-align:center;color:var(--soft);font-size:17px}
+td .mono{font-size:17px;color:var(--soft);margin-left:14px}
+.amber{background:#fff2e4;color:#a8500d}
+.foot{margin:20px 0;color:var(--soft);font-size:16px;gap:9px}
+.foot .icon{width:19px;height:19px}
+dialog{color:var(--navy);padding:27px;border:0;border-radius:17px;min-width:min(550px,96vw);max-width:95vw;box-shadow:0 20px 80px #13273e26}
+dialog::backdrop{background:#0c233d62}
+dialog pre{margin-top:22px;background:#11273b;color:#d1eee9;border-radius:10px;padding:20px 28px;font:18px/1.5 var(--mono);max-height:68vh;overflow:auto}
+dialog .row:last-child{margin-top:20px;justify-content:flex-end}
+#note{color:#805118;font-weight:500}
+#feedback{display:none;background:#fff1e1;color:#8f460c;padding:13px 20px;margin-top:18px;border-radius:10px}
+#feedback:not(:empty){display:block}
+@media(max-width:1650px){.wrap{width:93%}.top>.wrap{height:72px}.heading{margin:22px 0}.panel:not(.log){padding:22px 26px}.chart{min-height:370px}#graph{height:180px}.log{margin-top:19px}.loghead{padding:16px 26px}.state{margin-top:28px}.foot{margin:15px 0}.grid{gap:19px}}
+@media(max-width:1250px){.wrap{width:95%}.grid{grid-template-columns:40% 1fr}td,th{padding:12px}.chart code,.name{display:none}.stats div+div{padding-left:10px}.metrics b{font-size:24px}.metrics span,.metrics small{font-size:15px}}
+@media(max-width:990px){.grid{grid-template-columns:1fr}.status{min-height:345px}.log{overflow:auto}.heading,.top>.wrap,.heading>.row{flex-wrap:wrap;gap:9px}.top>.wrap{height:auto;padding:12px 0}time,.heading .mono{display:none}.row{gap:9px}.brand{font-size:24px}h1{font-size:26px}h2{font-size:19px}.metrics{flex-wrap:wrap}.metrics div{min-width:43%}.panel:not(.log){padding:20px}.loghead{min-width:450px}.diagram{right:-6%;top:42px}.foot{font-size:14px}.state{font-size:33px}.status p{font-size:15px}.stats b{font-size:19px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></symbol>
+<symbol id="braces" viewBox="0 0 24 24"><path d="M9 3C3 3 9 12 3 12c6 0 0 9 6 9M15 3c6 0 0 9 6 9-6 0 0 9-6 9"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7v.5"/></symbol>
+</svg>
+<header class="top">
+<div class="wrap row spread">
+<div class="row">
+<div class="row brand">
+<svg width="43" height="46" viewBox="0 0 46 48" fill="none"><path d="M3 9 23 2 43 9V24Q43 37 23 46 3 37 3 24Z" fill="#0c3647"/><path d="M12 27V15L23 11 34 15V27M18 31V20L23 18 28 20V31M23 25V35" stroke="#5ae0c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+BankGate</div>
+<span class="name">银行安全门门禁控制系统</span>
+</div>
+<div class="row"><span class="badge dot">本机联调</span><time id="now"></time></div>
+</div>
+</header>
+<main class="wrap">
+<div class="heading row spread">
+<div class="row"><h1>运行监控</h1><span class="muted mono">127.0.0.1:8765</span></div>
+<div class="row"><button id="refresh"><svg class="icon"><use href="#reload"/></svg>刷新状态</button><button class="primary" id="test"><svg class="icon"><use href="#pulse"/></svg><span id="label">运行接口检查</span></button></div>
+</div>
+<div class="grid">
+<section class="panel status">
+<svg class="diagram" viewBox="0 0 300 250" fill="none" aria-hidden="true">
+<defs>
+<pattern id="floor" patternUnits="userSpaceOnUse" width="58" height="28"><path d="M0 0 58 28M0 28 58 0" stroke="#86cfda" stroke-width=".75" opacity=".37"/></pattern>
+<linearGradient id="door" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#17546a"/><stop offset="1" stop-color="#0b334a"/></linearGradient>
+<pattern id="slats" width="116" height="9" patternUnits="userSpaceOnUse"><rect width="116" height="9" fill="#1c5668"/><path d="M0 1H116" stroke="#84d3d0"/><path d="M0 7H116" stroke="#1b384c"/></pattern>
+</defs>
+<path d="M0 178 162 100 308 170 155 248Z" fill="url(#floor)"/>
+<g stroke-linejoin="round" stroke-width="1.5" stroke="#75bdbf">
+<path d="M59 154 172 103 252 143 140 198Z" fill="#0d2b42" opacity=".8"/>
+<path d="M63 146 123 117 239 173 179 202Z" fill="#1e5365"/>
+<path d="M63 146v9l116 57v-10M179 212l60-30v-9" fill="#103549"/>
+<path d="M81 149V40l30-15 121 59v110l-30 15Z" fill="url(#door)"/>
+<path d="M81 40 202 99l30-15M202 99v110M81 62l121 59"/>
+<path d="M93 155V70l97 47v85Z" fill="#0e2439"/>
+<g transform="matrix(1 .487 0 1 102 76)"><rect width="86" height="78" fill="url(#slats)"/><path d="M0 78h86v5H0Z" fill="#5eaead"/><path d="M0 0v83l-9 5" fill="none"/></g>
+<path d="M212 137l12-5v23l-12 5Z" fill="#0b3449"/><path d="M215 142l6-3" stroke="#70ffdd" stroke-width="3"/>
+<path d="M88 52 195 104M94 167l77 38" stroke="#73ecce" stroke-width="2.6"/>
+<path d="M81 35V16M238 79l21-10M234 194l26 12" stroke-dasharray="3 4" opacity=".65"/>
+</g></svg>
+<div class="row spread"><h2>门禁控制器</h2><span class="badge dot" id="live">连接中</span></div>
+<div class="state" id="state">读取中</div>
+<p id="reason"></p>
+<div class="stats">
+<div><span>设备帧序号</span><b id="seq">—</b></div>
+<div><span>驱动请求</span><b id="drive">—</b></div>
+<div><span>数据库</span><b id="db">—</b></div>
+</div>
+</section>
+<section class="panel chart">
+<div class="row spread">
+<div class="row"><h2>接口耗时</h2><code>POST /v1/check</code></div>
+<button class="link" id="reply" disabled><svg class="icon"><use href="#braces"/></svg>查看响应</button>
+</div>
+<div class="metrics">
+<div><span>完成次数</span><p><b id="count">0</b><small>/ 30</small></p></div>
+<div><span>平均耗时</span><p><b id="mean">—</b><small>ms</small></p></div>
+<div><span>P95 耗时</span><p><b id="p95">—</b><small>ms</small></p></div>
+<div><span>最大耗时</span><p><b id="max">—</b><small>ms</small></p></div>
+</div>
+<svg id="graph" role="img" aria-label="按检查次序绘制的接口往返耗时"></svg>
+</section>
+</div>
+<div id="feedback" role="alert"></div>
+<section class="panel log">
+<div class="row spread loghead">
+<div class="row"><h2>事件流水</h2><span id="backlog" class="badge">读取中</span></div>
+<button id="list" class="link"><svg class="icon"><use href="#reload"/></svg>重新读取</button>
+</div>
+<table>
+<thead><tr><th>流水号</th><th>记录时间</th><th>事件类型</th><th>事件原因</th><th>回执状态</th><th>操作</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</section>
+<p class="row foot"><svg class="icon"><use href="#info"/></svg><span id="foot">显示控制服务返回的数据，设备状态以现场反馈为准。</span></p>
+</main>
+<dialog id="detail">
+<div class="row spread"><h2 id="title">接口响应</h2><code id="route"></code></div>
+<pre id="raw"></pre>
+<div class="row"><span id="note"></span><button id="close">关闭</button><button class="primary" id="ack" hidden>确认收到</button></div>
+</dialog>
+<script nonce="__NONCE__">
+const $ = id => document.getElementById(id);
+const text = (id, value) => $(id).textContent = value;
+const pad = (n, size = 2) => String(n).padStart(size, "0");
+function stamp(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth()+1) + "-" + pad(date.getDate()) + " " +
+        [date.getHours(), date.getMinutes(), date.getSeconds()].map(n => pad(n)).join(":");
+}
+const clock = () => text("now", stamp(new Date()));
+clock();
+setInterval(clock, 1000);
+const states = {configure:"待配置", limits:"待标定", learn:"待学习", enroll:"待登记", ready:"就绪", await_frame:"等待反馈", internal_fault:"内部故障"};
+const reasons = {operator_stop:"人工停机", await_frame:"等待设备反馈", internal_fault:"控制器故障", interrupted_motion:"运行中断"};
+const kinds = {alarm:"告警", motion:"运行", auth:"认证"};
+let samples = [], current = null, pending = null, selected = null;
+async function request(route, body = {}) {
+    const response = await fetch("/api/" + route, {
+        method:"POST", headers:{"Content-Type":"application/json", "X-BankGate":"monitor"}, body:JSON.stringify(body)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.reply.ok) throw Error(result.error || result.reply.error);
+    return result;
+}
+function statusView(result) {
+    current = result.reply;
+    const data = current.data;
+    text("live", "服务在线");
+    $("live").classList.remove("offline");
+    text("state", states[data.state] ?? data.state);
+    text("reason", reasons[data.fault] || data.fault || "无告警");
+    $("reason").classList.toggle("alarm",data.alarm);
+    text("seq", data.seq);
+    text("drive", data.motor_requested ? "有" : "无");
+    text("db", data.sqlite === "ok" ? "正常" : "异常");
+    $("reply").disabled = false;
+}
+function plot() {
+    const graph = $("graph"), width = graph.clientWidth, height = graph.clientHeight;
+    const left = 46, right = width - 21, top = 17, bottom = height - 32;
+    const sorted = samples.slice().sort((a,b) => a-b);
+    const count = sorted.length, peak = sorted[count-1], ceiling = Math.max(1,Math.ceil(peak * 2.2 || 0) / 2);
+    text("count",count);
+    text("mean",count ? (samples.reduce((a,b)=>a+b,0) / count).toFixed(3) : "—");
+    text("p95",count ? sorted[Math.ceil(.95 * count) - 1].toFixed(3) : "—");
+    text("max",count ? peak.toFixed(3) : "—");
+    const x = i => (left + (right-left) * i / 29).toFixed(1);
+    const y = v => (bottom - (bottom - top) * v / ceiling).toFixed(1);
+    let svg = '<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#15b9a4" stop-opacity=".25"/><stop offset="1" stop-color="#15b9a4" stop-opacity=".025"/></linearGradient></defs>';
+    for (let i=0; i<=4; i++) {
+        const value = ceiling * i / 4, h = y(value);
+        svg += '<path d="M'+left+' '+h+'H'+right+'" class="gridline"/><text x="0" y="'+(+h+5)+'">'+Number(value.toFixed(2))+'</text>';
+    }
+    for (let n of [1,5,10,15,20,25,30])
+        svg += '<text x="'+x(n-1)+'" y="'+(height-5)+'" text-anchor="middle">'+n+'</text>';
+    if (count) {
+        const path = "M" + samples.map((v,i)=>x(i)+" "+y(v)).join(" L");
+        svg += '<path fill="url(#fill)" d="'+path+' V'+bottom+' H'+left+'Z"/><path class="plot" d="'+path+'"/>';
+        samples.forEach((v,i) => svg += '<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===count-1 ? 5.2 : 3.3)+'" fill="#02867d" stroke="white" stroke-width="1.6"><title>第 '+(i+1)+' 次 · '+v+' ms</title></circle>');
+    } else {
+        svg += '<text x="50%" y="47%" text-anchor="middle" style="font:18px sans-serif">点击「运行接口检查」开始计时</text>';
+    }
+    graph.innerHTML = svg;
+}
+function display(route, data, title, id = null) {
+    selected = id;
+    text("route","POST /v1/"+route);
+    text("title",title);
+    text("raw", JSON.stringify(data, null, 2));
+    text("note","");
+    $("ack").hidden = id === null;
+    if (!$("detail").open) $("detail").showModal();
+}
+function addCell(row, value, css = "") {
+    const td = row.insertCell();
+    const span = document.createElement("span");
+    span.className = css;
+    span.textContent = value;
+    td.append(span);
+    return td;
+}
+async function events() {
+    const result = await request("events",{limit:100});
+    const queue = result.reply.data.events;
+    pending = queue[0]?.id ?? null;
+    const history = [];
+    let after = 0;
+    for (;;) {
+        const page = (await request("events",{after,limit:500})).reply.data.events;
+        history.push(...page);
+        if (page.length < 500) break;
+        after = history[history.length - 1].id;
+    }
+    const unacked = history.filter(item => pending !== null && item.id >= pending).length;
+    text("backlog", "待确认 " + unacked);
+    $("backlog").classList.toggle("pending", unacked > 0);
+    $("rows").replaceChildren();
+    if (!history.length) addCell($("rows").insertRow(),"暂无事件记录","muted").colSpan = 6;
+    if (!history.length) $("rows").rows[0].cells[0].className = "empty";
+    for (const event of history.reverse()) {
+        const row = $("rows").insertRow(), open = pending !== null && event.id >= pending;
+        addCell(row,"#" + pad(event.id,5),"mono");
+        const date = new Date(event.at_ms);
+        addCell(row, stamp(date) + "." + pad(date.getMilliseconds(),3),"mono");
+        addCell(row,kinds[event.kind] ?? event.kind, event.kind === "alarm" ? "badge amber" : "badge");
+        const reason = event.data.reason ?? event.data.result ?? event.kind;
+        const cell = addCell(row,reasons[reason] ?? reason);
+        if (reasons[reason]) {
+            const code = document.createElement("span");
+            code.className = "mono";
+            code.textContent = reason;
+            cell.append(code);
+        }
+        addCell(row,open ? "待确认" : "已确认","badge dot" + (open ? " amber" : ""));
+        const action = document.createElement("button");
+        action.className = event.id === pending ? "primary small" : "link";
+        action.textContent = event.id === pending ? "查看并确认" : "查看详情";
+        action.onclick = () => display("events",event,"事件详情",event.id === pending ? event.id : null);
+        row.insertCell().append(action);
+    }
+    text("foot", "上次读取 " + stamp(new Date()).slice(11) + "　·　接口耗时为监控台到控制服务的往返时间，含数据库检查。");
+}
+async function update(batch = false) {
+    $("test").disabled = $("refresh").disabled = $("list").disabled = true;
+    text("feedback","");
+    try {
+        if (batch) {
+            samples = [];
+            plot();
+            text("label","正在检查");
+            for (let i = 0; i < 30; i++) {
+                const result = await request("check");
+                statusView(result);
+                samples.push(result.elapsed_ms);
+                plot();
+                if (i < 29) await new Promise(done => setTimeout(done, 185));
+            }
+        } else {
+            statusView(await request("check"));
+        }
+        await events();
+    } catch (error) {
+        text("feedback",error.message);
+        text("live","读取失败");
+        $("live").classList.add("offline");
+        text("state","待核验");
+        for (const id of ["seq","drive","db","reason","backlog"]) text(id,"—");
+        $("rows").replaceChildren();
+        $("reply").disabled = true;
+    } finally {
+        $("test").disabled = $("refresh").disabled = $("list").disabled = false;
+        text("label", samples.length ? "重新检查" : "运行接口检查");
+    }
+}
+$("ack").onclick = async () => {
+    if (selected === null || selected !== pending) return;
+    $("ack").disabled = true;
+    try {
+        const result = await request("ack",{through:selected});
+        if (result.reply.data.through !== selected) throw Error("回执序号不一致");
+        display("ack",result.reply,"回执已提交");
+        await update();
+    } catch(error) {
+        text("note",error.message);
+    } finally {
+        $("ack").disabled = false;
+    }
+};
+$("refresh").onclick = $("list").onclick = () => update();
+$("test").onclick = () => update(true);
+$("reply").onclick = () => display("check",current,"接口响应");
+$("close").onclick = () => $("detail").close();
+window.addEventListener("resize",plot);
+plot();
+update();
+</script>
+</body>
+</html>
